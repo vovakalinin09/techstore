@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TechStore // Терминал</title>
+<style>
+  :root{
+    --bg:#080a10;
+    --panel:#101728;
+    --panel-2:#0c1120;
+    --line:rgba(0,243,255,.16);
+    --cyan:#00f3ff;
+    --pink:#ff2e88;
+    --text:#e6ecf5;
+    --muted:#8b9bb4;
+    --ok:#3ddc97;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(circle at 85% -10%, #1a0b2e 0%, #080a10 55%);
+    color:var(--text);
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    min-height:100vh;
+    padding:26px 26px 60px;
+  }
+  .hidden{display:none !important}
+  .muted{color:var(--muted)}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ── каркас ── */
+  .container{max-width:1180px;margin:0 auto}
+  header{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px;
+  }
+  .brand{font-size:24px;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 16px rgba(0,243,255,.45);font-weight:700}
+  .brand small{display:block;font-size:11px;letter-spacing:3px;color:var(--muted);text-shadow:none;font-weight:600;margin-top:2px}
+  .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  /* ── кнопки ── */
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;font-weight:700;transition:.18s}
+  .btn{padding:10px 16px;font-size:13px;background:linear-gradient(45deg,var(--cyan),#0a7dff);color:#001018;box-shadow:0 0 16px rgba(0,243,255,.25)}
+  .btn:hover{filter:brightness(1.1)}
+  .btn:disabled{background:#242a38;color:#5d6779;box-shadow:none;cursor:not-allowed}
+  .btn.pink{background:linear-gradient(45deg,var(--pink),#a3004d);color:#fff;box-shadow:0 0 16px rgba(255,46,136,.25)}
+  .btn.ghost{background:rgba(0,243,255,.08);color:var(--cyan);border:1px solid var(--line);box-shadow:none}
+  .btn.danger{background:rgba(255,46,136,.12);color:var(--pink);border:1px solid rgba(255,46,136,.4);box-shadow:none}
+  .btn.tab{background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--line);box-shadow:none}
+  .btn.tab.active{background:linear-gradient(45deg,var(--cyan),#0a7dff);color:#001018;border-color:transparent}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:6px}
+
+  /* ── поля ── */
+  .field{
+    width:100%;background:rgba(9,14,24,.9);border:1px solid var(--line);color:var(--text);
+    padding:11px 13px;border-radius:8px;font-size:15px;outline:none;font-family:inherit;
+  }
+  .field:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,243,255,.09)}
+  .field.invalid{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,46,136,.1)}
+  label.lbl{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px;font-weight:700}
+  .group{margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:130px}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .err{font-size:13px;color:#ff7aa8;min-height:17px}
+
+  /* ── панели ── */
+  .panel{background:rgba(16,23,40,.72);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);padding:18px;margin-bottom:20px}
+  .panel h2{font-size:15px;color:var(--cyan);letter-spacing:.6px;text-transform:uppercase;margin-bottom:14px}
+
+  /* ── карточки товаров ── */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .card{background:rgba(16,23,40,.75);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--cyan);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card.out{border-left-color:#3a4256;opacity:.62}
+  .pill{display:inline-block;background:rgba(0,243,255,.12);color:var(--cyan);padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+  .pill.pink{background:rgba(255,46,136,.14);color:var(--pink)}
+  .card h3{font-size:16.5px;line-height:1.3}
+  .price{font-size:19px;font-weight:700;color:var(--pink)}
+  .stock{font-size:13px;color:var(--muted)}
+  .stock b{color:var(--text)}
+
+  /* ── статистика ── */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+  .stat{background:rgba(16,23,40,.8);border:1px solid rgba(255,46,136,.28);border-radius:10px;padding:13px 16px}
+  .stat span{display:block;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--pink);font-weight:700;margin-bottom:5px}
+  .stat strong{font-size:21px;font-weight:700}
+
+  /* ── карта ── */
+  .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f18;height:380px}
+  .map-wrap canvas{display:block;width:100%;height:100%;cursor:grab}
+  .map-wrap canvas.dragging{cursor:grabbing}
+  .map-wrap canvas.picking{cursor:crosshair}
+  .map-tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+  .map-tools button{width:32px;height:32px;border-radius:7px;background:rgba(8,12,20,.88);border:1px solid var(--line);color:var(--cyan);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .map-tools button:hover{background:rgba(0,243,255,.16)}
+  .map-badge{position:absolute;left:10px;bottom:10px;font-size:11px;color:var(--muted);background:rgba(8,12,20,.85);border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 8px}
+  .map-badge.warn{color:#ffc861;border-color:rgba(255,200,97,.35);cursor:pointer}
+
+  /* ── список ПВЗ ── */
+  .pickup-layout{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+  @media(max-width:900px){.pickup-layout{grid-template-columns:1fr}}
+  .pickup-list{display:flex;flex-direction:column;gap:9px;max-height:380px;overflow-y:auto;padding-right:4px}
+  .pickup-item{background:var(--panel-2);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:11px 13px;cursor:pointer;transition:.15s}
+  .pickup-item:hover{border-color:rgba(0,243,255,.45)}
+  .pickup-item.active{border-color:var(--cyan);background:rgba(0,243,255,.07)}
+  .pickup-item h4{font-size:14px;margin-bottom:3px}
+  .pickup-item p{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .pickup-meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+  .pickup-meta .dist{color:var(--cyan);font-weight:700}
+
+  /* ── строки админки ── */
+  .admin-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.06);padding:10px 2px}
+  .admin-row:last-child{border-bottom:none}
+  .admin-row .main{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:190px}
+  .admin-row .fields{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .admin-row input{width:96px;padding:7px 9px;font-size:13px}
+
+  .order-row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px}
+  .order-row:last-child{border-bottom:none}
+  .order-row .sum{color:var(--cyan);font-weight:700;white-space:nowrap}
+  .order-row .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+
+  /* ── оверлеи ── */
+  .overlay{position:fixed;inset:0;background:rgba(2,4,8,.72);backdrop-filter:blur(3px);z-index:900;display:none}
+  .overlay.show{display:block}
+  .login-overlay{position:fixed;inset:0;background:radial-gradient(circle at 50% 0%, rgba(26,11,46,.96), #05060a 72%);display:flex;align-items:center;justify-content:center;padding:20px;z-index:3000}
+  .login-card{width:410px;max-width:100%;background:rgba(13,17,26,.96);border:1px solid var(--line);border-radius:14px;padding:26px;box-shadow:0 0 50px rgba(0,243,255,.12)}
+  .login-card h2{color:var(--cyan);font-size:18px;letter-spacing:1px;margin-bottom:6px}
+  .switch{display:flex;gap:8px;margin:16px 0}
+  .switch button{flex:1;padding:9px;font-size:12.5px}
+
+  /* ── шторки ── */
+  .drawer{position:fixed;top:0;right:-520px;width:500px;max-width:100%;height:100%;background:#0b101b;border-left:2px solid var(--cyan);display:flex;flex-direction:column;z-index:1000;transition:right .28s ease}
+  .drawer.open{right:0}
+  .drawer.pay{border-left-color:var(--pink);z-index:1010;width:520px}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .drawer-head h2{font-size:15px;letter-spacing:.7px;text-transform:uppercase;color:var(--cyan)}
+  .drawer.pay .drawer-head h2{color:var(--pink)}
+  .x{width:32px;height:32px;border-radius:7px;background:none;border:1px solid rgba(255,255,255,.18);color:var(--text);font-size:15px}
+  .x:hover{border-color:var(--pink);color:var(--pink)}
+  .drawer-body{flex:1;overflow-y:auto;padding:20px}
+  .drawer-foot{border-top:1px solid rgba(255,255,255,.08);padding:16px 20px}
+  .total{display:flex;justify-content:space-between;font-size:19px;font-weight:700;margin-bottom:12px}
+
+  .cart-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:11px 13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .qty{display:flex;align-items:center;gap:9px}
+  .qty button{width:26px;height:26px;border-radius:5px;background:rgba(0,243,255,.16);color:var(--cyan);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .qty button:hover{background:rgba(0,243,255,.3)}
+
+  .step{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .step i{width:22px;height:22px;border-radius:50%;background:rgba(0,243,255,.14);color:var(--cyan);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;font-style:normal}
+  .step b{font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--text)}
+
+  .pay-methods{display:flex;gap:9px;margin-bottom:12px}
+  .pay-methods div{flex:1;text-align:center;padding:10px;border:1px solid rgba(255,255,255,.16);border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}
+  .pay-methods div.active{border-color:var(--pink);background:rgba(255,46,136,.12);color:var(--pink)}
+
+  #toast{position:fixed;left:26px;bottom:26px;background:var(--cyan);color:#001018;padding:13px 20px;border-radius:9px;font-weight:700;font-size:13.5px;display:none;z-index:4000;max-width:min(420px,80vw);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  #toast.bad{background:var(--pink);color:#fff}
+
+  .receipt{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:3500;background:rgba(3,5,9,.8)}
+  .receipt.show{display:flex}
+  .receipt-card{width:410px;max-width:100%;background:#0d1320;border:1px solid rgba(0,243,255,.35);border-radius:14px;padding:24px;box-shadow:0 0 60px rgba(0,243,255,.15)}
+  .receipt-card h3{color:var(--ok);font-size:19px;margin-bottom:14px}
+  .receipt-line{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  .receipt-line span:first-child{color:var(--muted)}
+  .receipt-line span:last-child{text-align:right}
+</style>
+</head>
+<body>
+
+<!-- ─────────── ВХОД ─────────── -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <h2>TECHSTORE // ВХОД</h2>
+    <p class="hint">Войдите как покупатель или администратор. Новый покупатель может создать аккаунт.</p>
+    <div class="switch">
+      <button type="button" class="btn tab active" id="mode-login">ВХОД</button>
+      <button type="button" class="btn tab" id="mode-register">РЕГИСТРАЦИЯ</button>
+    </div>
+    <div class="group">
+      <label class="lbl" for="auth-user">Логин</label>
+      <input class="field" type="text" id="auth-user" placeholder="admin или user" autocomplete="username">
+    </div>
+    <div class="group">
+      <label class="lbl" for="auth-pass">Пароль</label>
+      <input class="field" type="password" id="auth-pass" placeholder="Пароль" autocomplete="current-password">
+    </div>
+    <div class="err" id="auth-error"></div>
+    <button type="button" class="btn" id="auth-submit" style="width:100%;padding:13px">ВОЙТИ</button>
+    <p class="hint" style="margin-top:14px">Демо-доступы: admin / admin · user / user</p>
+  </div>
+</div>
+
+<!-- ─────────── ПРИЛОЖЕНИЕ ─────────── -->
+<div class="container hidden" id="app">
+  <header>
+    <div class="brand">TECHSTORE<small>СИСТЕМА ЗАКАЗОВ И ПВЗ</small></div>
+    <div class="nav">
+      <span class="pill" id="user-chip"></span>
+      <button type="button" class="btn tab active" id="nav-shop">МАГАЗИН</button>
+      <button type="button" class="btn tab" id="nav-pickups" title="Пункты выдачи">ПВЗ</button>
+      <button type="button" class="btn tab" id="nav-orders">МОИ ЗАКАЗЫ</button>
+      <button type="button" class="btn tab hidden" id="nav-admin" title="Админ-панель">АДМИН</button>
+      <button type="button" class="btn pink" id="nav-cart">КОРЗИНА (<span id="cart-count">0</span>)</button>
+      <button type="button" class="btn ghost" id="btn-logout">ВЫХОД</button>
+    </div>
+  </header>
+
+  <!-- магазин -->
+  <section id="view-shop">
+    <div class="row" style="margin-bottom:16px">
+      <input class="field" type="text" id="shop-search" placeholder="Поиск по названию или категории…">
+    </div>
+    <div class="row" id="shop-cats" style="margin-bottom:18px;gap:7px"></div>
+    <div class="grid" id="shop-grid"></div>
+  </section>
+
+  <!-- пункты выдачи -->
+  <section id="view-pickups" class="hidden">
+    <div class="panel">
+      <h2>Карта пунктов выдачи</h2>
+      <div class="pickup-layout">
+        <div class="map-wrap" id="pickups-map-wrap">
+          <canvas id="pickups-map"></canvas>
+          <div class="map-tools">
+            <button type="button" data-zoom="1" title="Приблизить">+</button>
+            <button type="button" data-zoom="-1" title="Отдалить">−</button>
+            <button type="button" data-fit="1" title="Показать все пункты">⤢</button>
+          </div>
+          <div class="map-badge" id="pickups-badge">Загрузка карты…</div>
+        </div>
+        <div>
+          <div class="row" style="margin-bottom:10px">
+            <input class="field" type="text" id="pickup-search" placeholder="Город, улица или название…" style="flex:2">
+            <button type="button" class="btn ghost" id="btn-near" style="flex:1">РЯДОМ СО МНОЙ</button>
+          </div>
+          <p class="hint" id="pickup-count" style="margin-bottom:10px"></p>
+          <div class="pickup-list" id="pickup-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- мои заказы -->
+  <section id="view-orders" class="hidden">
+    <div class="panel">
+      <h2>Мои заказы</h2>
+      <p class="hint" style="margin-bottom:14px">Здесь хранится история ваших покупок с выбранным пунктом выдачи и способом оплаты.</p>
+      <div id="my-orders-list"></div>
+    </div>
+  </section>
+
+  <!-- админ -->
+  <section id="view-admin" class="hidden">
+    <div class="stats">
+      <div class="stat"><span>Заказов</span><strong id="stat-orders">0</strong></div>
+      <div class="stat"><span>Продано, шт.</span><strong id="stat-items">0</strong></div>
+      <div class="stat"><span>Выручка</span><strong id="stat-revenue">0 ₽</strong></div>
+      <div class="stat"><span>Пунктов выдачи</span><strong id="stat-pickups">0</strong></div>
+      <div class="stat"><span>Мало на складе</span><strong id="stat-low">0</strong></div>
+    </div>
+
+    <div class="panel">
+      <h2>Добавить товар</h2>
+      <div class="row">
+        <input class="field" type="text" id="add-name" placeholder="Название">
+        <input class="field" type="number" id="add-price" placeholder="Цена, ₽" min="1" step="0.01">
+        <input class="field" type="number" id="add-qty" placeholder="Количество" min="0">
+        <input class="field" type="text" id="add-cat" placeholder="Категория">
+        <button type="button" class="btn" id="btn-add-product">ДОБАВИТЬ</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Склад</h2>
+      <input class="field" type="text" id="admin-search" placeholder="Поиск по складу…" style="margin-bottom:12px">
+      <div id="admin-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>История заказов</h2>
+      <div id="orders-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Управление пунктами выдачи</h2>
+      <div class="pickup-layout">
+        <div>
+          <div class="group">
+            <label class="lbl" id="pp-form-title">Новый пункт выдачи</label>
+            <input class="field" type="text" id="pp-name" placeholder="Название, например TechStore Юго-Западная">
+          </div>
+          <div class="group">
+            <input class="field" type="text" id="pp-address" placeholder="Адрес: город, улица, дом">
+          </div>
+          <div class="group">
+            <input class="field" type="text" id="pp-hours" placeholder="Часы работы, например 10:00 - 21:00">
+          </div>
+          <div class="row">
+            <div class="group" style="flex:1">
+              <label class="lbl" for="pp-lat">Широта</label>
+              <input class="field" type="text" id="pp-lat" placeholder="55.7647" inputmode="decimal">
+            </div>
+            <div class="group" style="flex:1">
+              <label class="lbl" for="pp-lon">Долгота</label>
+              <input class="field" type="text" id="pp-lon" placeholder="37.6059" inputmode="decimal">
+            </div>
+          </div>
+          <p class="hint" style="margin-bottom:12px">Координаты можно указать кнопкой «Точка на карте» и кликом по карте.</p>
+          <div class="row">
+            <button type="button" class="btn ghost" id="pp-pick">ТОЧКА НА КАРТЕ</button>
+            <button type="button" class="btn" id="pp-save">СОХРАНИТЬ ПВЗ</button>
+            <button type="button" class="btn ghost hidden" id="pp-cancel">ОТМЕНА</button>
+          </div>
+        </div>
+        <div class="map-wrap" style="height:360px" id="admin-map-wrap">
+          <canvas id="admin-map"></canvas>
+          <div class="map-tools">
+            <button type="button" data-zoom="1" title="Приблизить">+</button>
+            <button type="button" data-zoom="-1" title="Отдалить">−</button>
+            <button type="button" data-fit="1" title="Показать все">⤢</button>
+          </div>
+          <div class="map-badge" id="admin-badge">Кликните по карте, чтобы задать координаты</div>
+        </div>
+      </div>
+      <div id="pp-list" style="margin-top:16px"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ─────────── КОРЗИНА ─────────── -->
+<div class="overlay" id="overlay"></div>
+
+<div class="drawer" id="cart-drawer">
+  <div class="drawer-head">
+    <h2>Корзина</h2>
+    <button type="button" class="x" data-close="1">✕</button>
+  </div>
+  <div class="drawer-body" id="cart-items"></div>
+  <div class="drawer-foot">
+    <div class="total"><span>Итого</span><span style="color:var(--cyan)" id="cart-total">0 ₽</span></div>
+    <button type="button" class="btn" id="btn-checkout" style="width:100%;padding:13px" disabled>ОФОРМИТЬ ЗАКАЗ</button>
+  </div>
+</div>
+
+<!-- ─────────── ОФОРМЛЕНИЕ ─────────── -->
+<div class="drawer pay" id="checkout-drawer">
+  <div class="drawer-head">
+    <h2>Оформление заказа</h2>
+    <button type="button" class="x" data-close="1">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="step"><i>1</i><b>Пункт выдачи</b></div>
+    <div class="map-wrap" style="height:230px;margin-bottom:10px">
+      <canvas id="co-map"></canvas>
+      <div class="map-tools">
+        <button type="button" data-zoom="1" title="Приблизить">+</button>
+        <button type="button" data-zoom="-1" title="Отдалить">−</button>
+        <button type="button" data-fit="1" title="Показать все">⤢</button>
+      </div>
+      <div class="map-badge" id="co-badge">Выберите пункт на карте или в списке</div>
+    </div>
+    <input class="field" type="text" id="co-search" placeholder="Найти пункт выдачи…" style="margin-bottom:10px">
+    <div class="pickup-list" id="co-list" style="max-height:200px;margin-bottom:20px"></div>
+
+    <div class="step"><i>2</i><b>Получатель</b></div>
+    <div class="group">
+      <label class="lbl" for="co-name">Имя и фамилия</label>
+      <input class="field" type="text" id="co-name" placeholder="Иван Петров" autocomplete="name">
+    </div>
+    <div class="group">
+      <label class="lbl" for="co-phone">Телефон</label>
+      <input class="field" type="tel" id="co-phone" placeholder="+7 999 123-45-67" autocomplete="tel">
+    </div>
+
+    <div class="step"><i>3</i><b>Оплата</b></div>
+    <div class="pay-methods">
+      <div class="active" id="pm-card">КАРТОЙ</div>
+      <div id="pm-sbp">СБП / QR</div>
+    </div>
+
+    <div id="card-block">
+      <div class="group">
+        <label class="lbl" for="pay-card">Номер карты</label>
+        <input class="field" type="text" id="pay-card" placeholder="0000 0000 0000 0000" inputmode="numeric" autocomplete="cc-number" maxlength="23">
+        <div class="hint" id="pay-status" style="margin-top:6px">Введите 16 цифр номера карты</div>
+      </div>
+      <div class="row">
+        <div class="group" style="flex:1">
+          <label class="lbl" for="pay-exp">Срок</label>
+          <input class="field" type="text" id="pay-exp" placeholder="ММ/ГГ" inputmode="numeric" autocomplete="cc-exp" maxlength="5">
+        </div>
+        <div class="group" style="flex:1">
+          <label class="lbl" for="pay-cvc">CVC/CVV</label>
+          <input class="field" type="password" id="pay-cvc" placeholder="•••" inputmode="numeric" autocomplete="cc-csc" maxlength="3">
+        </div>
+      </div>
+    </div>
+
+    <div id="sbp-block" class="hidden">
+      <div class="hint" style="border:1px dashed rgba(255,46,136,.45);border-radius:9px;padding:14px;margin-bottom:12px">
+        Оплата по СБП: подтверждение приходит в приложение банка. Номер телефона указан в разделе «Получатель».
+      </div>
+    </div>
+
+    <div class="err" id="pay-error"></div>
+  </div>
+  <div class="drawer-foot">
+    <div class="total"><span>К оплате</span><span style="color:var(--pink)" id="co-total">0 ₽</span></div>
+    <button type="button" class="btn pink" id="btn-pay" style="width:100%;padding:13px">ОПЛАТИТЬ ЗАКАЗ</button>
+  </div>
+</div>
+
+<!-- ─────────── ЧЕК ─────────── -->
+<div class="receipt" id="receipt">
+  <div class="receipt-card">
+    <h3>✓ Заказ оформлен</h3>
+    <div id="receipt-body"></div>
+    <button type="button" class="btn" id="receipt-close" style="width:100%;margin-top:16px;padding:12px">ГОТОВО</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ══════════════════ Состояние ══════════════════ */
+const state = {
+  user: null,
+  products: [],
+  pickups: [],
+  orders: [],
+  stats: {},
+  cart: loadCart(),
+  category: '',
+  selectedPickup: null,
+  myPos: null,
+  view: 'shop',
+  authMode: 'login',
+  editingPickupId: null
+};
+
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('ru-RU').format(Number(n) || 0) + ' ₽';
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function loadCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('techstore.cart') || '[]');
+    return Array.isArray(raw) ? raw.filter(i => i && i.id && i.qty > 0) : [];
+  } catch (e) { return []; }
+}
+function saveCart() {
+  try { localStorage.setItem('techstore.cart', JSON.stringify(state.cart)); } catch (e) {}
+}
+
+/* ══════════════════ API ══════════════════ */
+async function request(url, data) {
+  const options = data
+    ? { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: encodeForm(data) }
+    : { method: 'GET' };
+  const res = await fetch(url, options);
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (res.status === 401 && url !== '/api/login' && url !== '/api/register') {
+    showLogin(); throw new Error('Требуется вход');
+  }
+  if (!res.ok || (body && body.ok === false)) {
+    throw new Error((body && body.error) || 'Ошибка запроса');
+  }
+  return body || {};
+}
+function encodeForm(obj) {
+  return Object.keys(obj).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(obj[k] == null ? '' : obj[k])).join('&');
+}
+function toast(message, bad) {
+  const el = $('toast');
+  el.textContent = message;
+  el.className = bad ? 'bad' : '';
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 3600);
+}
+
+/* ══════════════════ Карта ══════════════════ */
+const TileStore = {
+  cache: new Map(),
+  errors: 0,
+  offline: false,
+  listeners: [],
+  get(z, x, y) {
+    const key = z + '/' + x + '/' + y;
+    const hit = this.cache.get(key);
+    if (hit) return hit === 'err' ? null : (hit === 'load' ? null : hit);
+    const img = new Image();
+    img.onload = () => {
+      this.cache.set(key, img);
+      this.errors = 0;
+      this.listeners.forEach(fn => fn());
+    };
+    img.onerror = () => {
+      this.cache.set(key, 'err');
+      this.errors++;
+      if (this.errors >= 6) this.offline = true;
+      this.listeners.forEach(fn => fn());
+    };
+    this.cache.set(key, 'load');
+    img.src = 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png';
+    return null;
+  },
+  redraw() { this.listeners.forEach(fn => fn()); },
+  reset() { this.offline = false; this.errors = 0; this.cache.clear(); this.redraw(); }
+};
+
+function createMap(canvas, options) {
+  const opts = Object.assign({ onSelect: null, onPick: null }, options || {});
+  const ctx = canvas.getContext('2d');
+  const map = {
+    lat: 55.7517, lon: 37.6178, zoom: 11, minZoom: 3, maxZoom: 18,
+    points: [], selected: null, me: null, pickMode: false, pickPoint: null,
+    dragging: false, moved: 0, render, setPoints, setSelected, setMe,
+    centerOn, fit, zoomBy, enablePick, disablePick, invalidate: render
+  };
+
+  const TILE = 256;
+  const yForLat = lat => {
+    const s = Math.sin(lat * Math.PI / 180);
+    return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI));
+  };
+  const latForY = y => {
+    const n = Math.PI - 2 * Math.PI * y;
+    return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  };
+  let view = null; // {w,h,originX,originY,scale}
+
+  function computeView() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return null;
+    const scale = TILE * Math.pow(2, map.zoom);
+    const cx = (map.lon + 180) / 360 * scale;
+    const cy = yForLat(map.lat) * scale;
+    return { w, h, originX: cx - w / 2, originY: cy - h / 2, scale };
+  }
+
+  function project(lat, lon) {
+    if (!view) return { x: -999, y: -999 };
+    return {
+      x: (lon + 180) / 360 * view.scale - view.originX,
+      y: yForLat(lat) * view.scale - view.originY
+    };
+  }
+
+  function unproject(x, y) {
+    if (!view) return { lat: map.lat, lon: map.lon };
+    return {
+      lon: (x + view.originX) / view.scale * 360 - 180,
+      lat: latForY((y + view.originY) / view.scale)
+    };
+  }
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1;
+    view = computeView();
+    if (!view) return;
+    if (canvas.width !== Math.round(view.w * dpr) || canvas.height !== Math.round(view.h * dpr)) {
+      canvas.width = Math.round(view.w * dpr);
+      canvas.height = Math.round(view.h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, view.w, view.h);
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (!TileStore.offline) {
+      const z = map.zoom;
+      const max = Math.pow(2, z);
+      const tx0 = Math.floor(view.originX / TILE), tx1 = Math.floor((view.originX + view.w) / TILE);
+      const ty0 = Math.floor(view.originY / TILE), ty1 = Math.floor((view.originY + view.h) / TILE);
+      for (let ty = ty0; ty <= ty1; ty++) {
+        if (ty < 0 || ty >= max) continue;
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const wrapped = ((tx % max) + max) % max;
+          const img = TileStore.get(z, wrapped, ty);
+          const px = tx * TILE - view.originX;
+          const py = ty * TILE - view.originY;
+          if (img) {
+            ctx.drawImage(img, px, py, TILE, TILE);
+          } else {
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(px, py, TILE, TILE);
+          }
+        }
+      }
+      // ночной оттенок поверх тайлов
+      ctx.fillStyle = 'rgba(5,10,20,0.42)';
+      ctx.fillRect(0, 0, view.w, view.h);
+    } else {
+      drawGrid();
+    }
+
+    // линия "я → выбранный пункт" не рисуем: карта остаётся читаемой
+    if (map.me) drawDot(map.me.lat, map.me.lon, '#3ddc97', 'Вы здесь', false);
+    map.points.forEach(p => {
+      drawDot(p.lat, p.lon, p.id === map.selected ? '#ff2e88' : '#00f3ff', p.name,
+        p.id === map.selected, p.id);
+    });
+    if (map.pickPoint) drawDot(map.pickPoint.lat, map.pickPoint.lon, '#ff2e88', 'Новая точка', true, 'pick');
+    updateBadge();
+  }
+
+  function drawGrid() {
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let x = 0; x < view.w; x += 64) ctx.fillRect(x, 0, 1, view.h);
+    for (let y = 0; y < view.h; y += 64) ctx.fillRect(0, y, view.w, 1);
+    // координатная сетка — чтобы схема оставалась осмысленной без интернета
+    ctx.font = '10px Segoe UI';
+    for (let x = 0; x < view.w; x += 192) {
+      const lon = unproject(x, view.h / 2).lon;
+      ctx.fillStyle = 'rgba(139,155,180,0.5)';
+      ctx.fillText(lon.toFixed(3) + '°', x + 4, view.h - 8);
+    }
+    for (let y = 20; y < view.h; y += 128) {
+      const lat = unproject(view.w / 2, y).lat;
+      ctx.fillStyle = 'rgba(139,155,180,0.5)';
+      ctx.fillText(lat.toFixed(3) + '°', 6, y);
+    }
+  }
+
+  function drawDot(lat, lon, color, label, highlighted, key) {
+    const pt = project(lat, lon);
+    if (pt.x < -60 || pt.y < -60 || pt.x > view.w + 60 || pt.y > view.h + 60) return;
+    const r = highlighted ? 10 : 8;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r + 7, 0, Math.PI * 2);
+    ctx.fillStyle = hexToRgba(color, 0.18);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#08111c';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r * 0.38, 0, Math.PI * 2);
+    ctx.fillStyle = '#08111c';
+    ctx.fill();
+
+    if (label && (highlighted || map.zoom >= 12)) {
+      ctx.font = '700 12px Segoe UI';
+      const w = ctx.measureText(label).width + 16;
+      const x = pt.x - w / 2;
+      const y = pt.y - r - 28;
+      roundRect(x, y, w, 22, 6);
+      ctx.fillStyle = 'rgba(6,11,20,0.94)';
+      ctx.fill();
+      ctx.strokeStyle = hexToRgba(color, highlighted ? 0.9 : 0.45);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = highlighted ? '#fff' : color;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, pt.x, y + 15.5);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function hexToRgba(hex, alpha) {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
+  function updateBadge() {
+    let badge = null;
+    if (canvas.id === 'pickups-map') badge = $('pickups-badge');
+    if (canvas.id === 'admin-map') badge = $('admin-badge');
+    if (canvas.id === 'co-map') badge = $('co-badge');
+    if (!badge) return;
+    if (TileStore.offline) {
+      badge.className = 'map-badge warn';
+      badge.textContent = 'Нет доступа к тайлам карты — показана схема. Нажмите, чтобы повторить.';
+      badge.onclick = () => { TileStore.reset(); render(); };
+    } else if (map.pickMode) {
+      badge.className = 'map-badge';
+      badge.textContent = 'Кликните по карте, чтобы задать координаты';
+    } else if (canvas.id === 'co-map') {
+      badge.className = 'map-badge';
+      badge.textContent = map.selected ? 'Пункт выбран' : 'Выберите пункт на карте или в списке';
+    } else {
+      badge.className = 'map-badge';
+      badge.textContent = map.points.length + ' пункт(ов) на карте · зум ' + map.zoom;
+    }
+  }
+
+  function setPoints(list) {
+    map.points = (list || []).filter(p => typeof p.lat === 'number' && typeof p.lon === 'number');
+    render();
+  }
+
+  function setSelected(id) {
+    map.selected = id;
+    const p = map.points.find(x => x.id === id);
+    if (p) centerOn(p.lat, p.lon, Math.max(map.zoom, 13));
+    else render();
+  }
+
+  function setMe(pos) {
+    map.me = pos;
+    render();
+  }
+
+  function centerOn(lat, lon, zoom) {
+    map.lat = lat;
+    map.lon = lon;
+    if (zoom) map.zoom = Math.min(map.maxZoom, Math.max(map.minZoom, zoom));
+    render();
+  }
+
+  function fit() {
+    const pts = map.points.concat(map.me ? [map.me] : []);
+    if (!pts.length) { render(); return; }
+    let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+    pts.forEach(p => {
+      minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat);
+      minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon);
+    });
+    map.lat = (minLat + maxLat) / 2;
+    map.lon = (minLon + maxLon) / 2;
+    const w = canvas.clientWidth || 400, h = canvas.clientHeight || 300;
+    let zoom = 16;
+    while (zoom > map.minZoom) {
+      const scale = TILE * Math.pow(2, zoom);
+      const dx = (maxLon - minLon) / 360 * scale;
+      const dy = Math.abs(yForLat(minLat) - yForLat(maxLat)) * scale;
+      if (dx < w * 0.75 && dy < h * 0.7) break;
+      zoom--;
+    }
+    map.zoom = Math.min(map.maxZoom, zoom);
+    render();
+  }
+
+  function zoomBy(delta) {
+    map.zoom = Math.min(map.maxZoom, Math.max(map.minZoom, map.zoom + delta));
+    render();
+  }
+
+  function enablePick() {
+    map.pickMode = true;
+    canvas.classList.add('picking');
+  }
+  function disablePick() {
+    map.pickMode = false;
+    canvas.classList.remove('picking');
+  }
+
+  // ── события ──
+  let startX = 0, startY = 0, startLat = 0, startLon = 0;
+
+  canvas.addEventListener('mousedown', e => {
+    map.dragging = true;
+    map.moved = 0;
+    startX = e.clientX; startY = e.clientY;
+    startLat = map.lat; startLon = map.lon;
+    canvas.classList.add('dragging');
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!map.dragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    map.moved = Math.max(map.moved, Math.abs(dx) + Math.abs(dy));
+    const scale = TILE * Math.pow(2, map.zoom);
+    map.lon = startLon - dx / scale * 360;
+    map.lat = latForY(yForLat(startLat) + dy / scale);
+    render();
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!map.dragging) return;
+    map.dragging = false;
+    canvas.classList.remove('dragging');
+    if (map.moved > 4) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+
+    // попадание в маркер
+    let hit = null;
+    map.points.forEach(p => {
+      const pt = project(p.lat, p.lon);
+      if (Math.hypot(pt.x - x, pt.y - y) < 15) hit = p;
+    });
+    if (hit && !map.pickMode) {
+      map.selected = hit.id;
+      render();
+      if (opts.onSelect) opts.onSelect(hit);
+      return;
+    }
+
+    if (map.pickMode) {
+      const geo = unproject(x, y);
+      map.pickPoint = geo;
+      render();
+      if (opts.onPick) opts.onPick(geo.lat, geo.lon);
+    }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+
+  canvas.addEventListener('dblclick', e => { e.preventDefault(); zoomBy(1); });
+
+  // ── тач ──
+  let touchStart = null;
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, lat: map.lat, lon: map.lon };
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (!touchStart || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - touchStart.x;
+    const dy = e.touches[0].clientY - touchStart.y;
+    const scale = TILE * Math.pow(2, map.zoom);
+    map.lon = touchStart.lon - dx / scale * 360;
+    map.lat = latForY(yForLat(touchStart.lat) + dy / scale);
+    render();
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { touchStart = null; });
+
+  new ResizeObserver(() => render()).observe(canvas);
+  TileStore.listeners.push(render);
+  render();
+  return map;
+}
+
+/* ══════════════════ Карты экранов ══════════════════ */
+let pickupsMap = null, adminMap = null, coMap = null;
+
+function initMaps() {
+  if (!pickupsMap) {
+    pickupsMap = createMap($('pickups-map'), {
+      onSelect: p => { selectPickup(p.id, true); }
+    });
+  }
+  if (!adminMap) {
+    adminMap = createMap($('admin-map'), {
+      onPick: (lat, lon) => {
+        $('pp-lat').value = lat.toFixed(6);
+        $('pp-lon').value = lon.toFixed(6);
+        toast('Координаты заданы по карте');
+      }
+    });
+  }
+  if (!coMap) {
+    coMap = createMap($('co-map'), {
+      onSelect: p => selectPickup(p.id, true)
+    });
+  }
+}
+
+function syncMaps() {
+  [pickupsMap, adminMap, coMap].forEach(m => {
+    if (!m) return;
+    m.setPoints(state.pickups);
+    m.selected = state.selectedPickup;
+    m.invalidate();
+  });
+  if (pickupsMap) pickupsMap.invalidate();
+}
+
+/* ══════════════════ Авторизация ══════════════════ */
+function setAuthMode(mode) {
+  state.authMode = mode;
+  $('mode-login').classList.toggle('active', mode === 'login');
+  $('mode-register').classList.toggle('active', mode === 'register');
+  $('auth-submit').textContent = mode === 'login' ? 'ВОЙТИ' : 'СОЗДАТЬ АККАУНТ';
+  $('auth-error').textContent = '';
+}
+
+async function submitAuth() {
+  const username = $('auth-user').value.trim();
+  const password = $('auth-pass').value;
+  if (!username || !password) { $('auth-error').textContent = 'Заполните логин и пароль'; return; }
+  try {
+    $('auth-submit').disabled = true;
+    const data = await request(state.authMode === 'login' ? '/api/login' : '/api/register', { username, password });
+    applyUser(data);
+  } catch (e) {
+    $('auth-error').textContent = e.message;
+  } finally {
+    $('auth-submit').disabled = false;
+  }
+}
+
+function applyUser(user) {
+  state.user = user;
+  $('login-overlay').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('user-chip').textContent = user.username + ' · ' + (user.role === 'admin' ? 'АДМИН' : 'ПОКУПАТЕЛЬ');
+  $('nav-admin').classList.toggle('hidden', user.role !== 'admin');
+  $('auth-pass').value = '';
+  if (user.role !== 'admin' && state.view === 'admin') switchView('shop');
+  initMaps();
+  loadData();
+}
+
+function showLogin() {
+  state.user = null;
+  $('login-overlay').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  $('auth-error').textContent = '';
+}
+
+async function logout() {
+  try { await request('/api/logout', {}); } catch (e) {}
+  state.cart = [];
+  saveCart();
+  showLogin();
+}
+
+async function restoreSession() {
+  try {
+    const data = await request('/api/me');
+    if (data && data.ok) applyUser(data);
+    else showLogin();
+  } catch (e) { showLogin(); }
+}
+
+/* ══════════════════ Данные ══════════════════ */
+async function loadData() {
+  try {
+    const data = await request('/api/data');
+    state.products = data.products || [];
+    state.pickups = data.pickups || [];
+    state.orders = data.orders || [];
+    state.stats = data.stats || {};
+    if (!state.selectedPickup && state.pickups.length) state.selectedPickup = state.pickups[0].id;
+    const before = state.cart.length;
+    state.cart = state.cart.filter(i => state.products.some(p => p.id === i.id));
+    if (state.cart.length !== before) { saveCart(); renderCart(); }
+    syncMaps();
+    renderShop();
+    renderPickups();
+    renderMyOrders();
+    renderCart();
+    if (state.user && state.user.role === 'admin') renderAdmin();
+  } catch (e) {
+    if (e.message !== 'Требуется вход') toast(e.message, true);
+  }
+}
+
+/* ══════════════════ Навигация ══════════════════ */
+function switchView(view) {
+  if (view === 'admin' && (!state.user || state.user.role !== 'admin')) return;
+  state.view = view;
+  $('view-shop').classList.toggle('hidden', view !== 'shop');
+  $('view-pickups').classList.toggle('hidden', view !== 'pickups');
+  $('view-orders').classList.toggle('hidden', view !== 'orders');
+  $('view-admin').classList.toggle('hidden', view !== 'admin');
+  $('nav-shop').classList.toggle('active', view === 'shop');
+  $('nav-pickups').classList.toggle('active', view === 'pickups');
+  $('nav-orders').classList.toggle('active', view === 'orders');
+  $('nav-admin').classList.toggle('active', view === 'admin');
+  if (view === 'pickups' && pickupsMap) { pickupsMap.invalidate(); pickupsMap.fit(); }
+  if (view === 'admin' && adminMap) { adminMap.invalidate(); adminMap.fit(); }
+}
+
+/* ══════════════════ Магазин ══════════════════ */
+function renderMyOrders() {
+  const list = state.orders.slice().reverse();
+  $('my-orders-list').innerHTML = list.length
+    ? list.map(o =>
+        '<div class="order-row"><div><b>Заказ #' + o.id + '</b> <span class="hint">' + esc(o.date) + '</span>'
+        + '<div class="sub">' + esc(o.items) + '</div>'
+        + '<div class="sub">ПВЗ: ' + esc(o.pickup) + ' · ' + esc(o.payment) + '</div></div>'
+        + '<div class="sum num">' + money(o.total) + '</div></div>')
+      .join('')
+    : '<p class="muted">Заказов пока нет — оформите первый в корзине.</p>';
+}
+
+function renderShop() {
+  const q = $('shop-search').value.trim().toLowerCase();
+  const cats = [...new Set(state.products.map(p => p.category).filter(Boolean))];
+  $('shop-cats').innerHTML = ['', ...cats].map(c => {
+    const active = state.category === c;
+    return '<button type="button" class="btn sm ' + (active ? '' : 'tab') + '" data-cat="' + esc(c) + '">'
+      + (c === '' ? 'ВСЕ' : esc(c).toUpperCase()) + '</button>';
+  }).join('');
+
+  const list = state.products.filter(p => {
+    const okCat = !state.category || p.category === state.category;
+    const okQ = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+
+  $('shop-grid').innerHTML = list.length ? list.map(p => {
+    const out = p.quantity <= 0;
+    return '<article class="card' + (out ? ' out' : '') + '">'
+      + '<span class="pill">' + esc(p.category || 'без категории') + '</span>'
+      + '<h3>' + esc(p.name) + '</h3>'
+      + '<div class="price num">' + money(p.price) + '</div>'
+      + '<div class="stock">В наличии: <b>' + p.quantity + ' шт.</b></div>'
+      + '<button type="button" class="btn" data-add="' + p.id + '" ' + (out ? 'disabled' : '') + '>'
+      + (out ? 'НЕТ В НАЛИЧИИ' : 'В КОРЗИНУ') + '</button>'
+      + '</article>';
+  }).join('') : '<p class="muted">Ничего не найдено</p>';
+}
+
+$('shop-grid').addEventListener('click', e => {
+  const btn = e.target.closest('[data-add]');
+  if (btn) addToCart(Number(btn.dataset.add));
+});
+$('shop-cats').addEventListener('click', e => {
+  const btn = e.target.closest('[data-cat]');
+  if (!btn) return;
+  state.category = btn.dataset.cat;
+  renderShop();
+});
+
+/* ══════════════════ Корзина ══════════════════ */
+function productById(id) { return state.products.find(p => p.id === id); }
+
+function addToCart(id) {
+  const p = productById(id);
+  if (!p || p.quantity <= 0) return;
+  const item = state.cart.find(i => i.id === id);
+  if (item) {
+    if (item.qty >= p.quantity) { toast('На складе больше нет: ' + p.name, true); return; }
+    item.qty++;
+  } else {
+    state.cart.push({ id, qty: 1 });
+  }
+  saveCart();
+  renderCart();
+  toast('Добавлено: ' + p.name);
+}
+
+function changeQty(id, delta) {
+  const idx = state.cart.findIndex(i => i.id === id);
+  if (idx < 0) return;
+  const item = state.cart[idx];
+  const p = productById(id);
+  const next = item.qty + delta;
+  if (next <= 0) state.cart.splice(idx, 1);
+  else if (p && next <= p.quantity) item.qty = next;
+  else { toast('Максимум на складе: ' + (p ? p.quantity : 0), true); return; }
+  saveCart();
+  renderCart();
+}
+
+function cartTotal() {
+  return state.cart.reduce((sum, i) => {
+    const p = productById(i.id);
+    return sum + (p ? Number(p.price) * i.qty : 0);
+  }, 0);
+}
+function cartCount() { return state.cart.reduce((n, i) => n + i.qty, 0); }
+
+function renderCart() {
+  $('cart-count').textContent = cartCount();
+  const total = cartTotal();
+  $('cart-total').textContent = money(total);
+  $('co-total').textContent = money(total);
+  $('btn-checkout').disabled = state.cart.length === 0;
+
+  if (!state.cart.length) {
+    $('cart-items').innerHTML = '<p class="muted" style="text-align:center;margin-top:40px">Корзина пуста</p>';
+    return;
+  }
+  $('cart-items').innerHTML = state.cart.map(i => {
+    const p = productById(i.id);
+    if (!p) return '';
+    return '<div class="cart-item">'
+      + '<div><div style="font-weight:700">' + esc(p.name) + '</div>'
+      + '<div class="hint num">' + money(p.price) + ' × ' + i.qty + ' = ' + money(Number(p.price) * i.qty) + '</div></div>'
+      + '<div class="qty"><button type="button" data-qty="-1" data-id="' + i.id + '">−</button>'
+      + '<span class="num">' + i.qty + '</span>'
+      + '<button type="button" data-qty="1" data-id="' + i.id + '">+</button></div>'
+      + '</div>';
+  }).join('');
+}
+
+$('cart-items').addEventListener('click', e => {
+  const btn = e.target.closest('[data-qty]');
+  if (btn) changeQty(Number(btn.dataset.id), Number(btn.dataset.qty));
+});
+
+/* ══════════════════ Пункты выдачи ══════════════════ */
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function distanceText(km) {
+  if (km == null) return '';
+  return km < 1 ? Math.round(km * 1000) + ' м' : km.toFixed(1).replace('.', ',') + ' км';
+}
+
+function selectPickup(id, fromMap) {
+  state.selectedPickup = id;
+  const p = state.pickups.find(x => x.id === id);
+  if (pickupsMap) pickupsMap.setSelected(id);
+  if (coMap) coMap.setSelected(id);
+  if (p && fromMap) {
+    if (adminMap) adminMap.setPoints(state.pickups);
+    toast('Выбран пункт: ' + p.name);
+  }
+  renderPickupLists();
+}
+
+function filteredPickups(query) {
+  const q = (query || '').trim().toLowerCase();
+  let list = state.pickups.slice();
+  if (q) {
+    list = list.filter(p => (p.name + ' ' + p.address).toLowerCase().includes(q));
+  }
+  if (state.myPos) {
+    list.forEach(p => { p._dist = haversine(state.myPos.lat, state.myPos.lon, p.lat, p.lon); });
+    list.sort((a, b) => a._dist - b._dist);
+  }
+  return list;
+}
+
+function pickupMarkup(p, withAction) {
+  const active = p.id === state.selectedPickup;
+  return '<div class="pickup-item' + (active ? ' active' : '') + '" data-pickup="' + p.id + '">'
+    + '<h4>' + esc(p.name) + '</h4>'
+    + '<p>' + esc(p.address) + '</p>'
+    + '<div class="pickup-meta"><span>🕘 ' + esc(p.hours) + '</span>'
+    + (p._dist != null ? '<span class="dist">' + distanceText(p._dist) + '</span>' : '')
+    + '</div>'
+    + (withAction && active
+        ? '<button type="button" class="btn sm pink" data-choose="' + p.id + '" style="margin-top:9px;width:100%">ЗАКАЗАТЬ С ЭТИМ ПУНКТОМ</button>'
+        : '')
+    + '</div>';
+}
+
+function renderPickups() {
+  const query = $('pickup-search').value;
+  const list = filteredPickups(query);
+  $('pickup-count').textContent = list.length
+    ? 'Найдено пунктов: ' + list.length + (state.myPos ? ' · отсортировано по расстоянию' : '')
+    : 'Ничего не найдено — попробуйте другой адрес';
+  $('pickup-list').innerHTML = list.map(p => pickupMarkup(p, true)).join('');
+  renderPickupLists();
+}
+
+function renderPickupLists() {
+  const list = filteredPickups($('co-search').value);
+  $('co-list').innerHTML = list.map(p => pickupMarkup(p, false)).join('') || '<p class="hint">Нет доступных пунктов</p>';
+}
+
+$('pickup-list').addEventListener('click', e => {
+  const choose = e.target.closest('[data-choose]');
+  if (choose) {
+    selectPickup(Number(choose.dataset.choose), false);
+    if (!state.cart.length) toast('Корзина пуста — добавьте товары', true);
+    else { renderCart(); openDrawer('cart-drawer'); }
+    return;
+  }
+  const el = e.target.closest('[data-pickup]');
+  if (el) selectPickup(Number(el.dataset.pickup), true);
+});
+$('co-list').addEventListener('click', e => {
+  const el = e.target.closest('[data-pickup]');
+  if (el) selectPickup(Number(el.dataset.pickup), true);
+});
+
+$('pickup-search').addEventListener('input', renderPickups);
+$('co-search').addEventListener('input', renderPickupLists);
+
+$('btn-near').addEventListener('click', () => {
+  if (!navigator.geolocation) { toast('Геолокация недоступна в браузере', true); return; }
+  toast('Определяем местоположение…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    state.myPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    if (pickupsMap) { pickupsMap.setMe(state.myPos); pickupsMap.fit(); }
+    if (coMap) coMap.setMe(state.myPos);
+    renderPickups();
+    toast('Показаны ближайшие пункты');
+  }, () => toast('Не удалось получить геопозицию', true), { timeout: 8000 });
+});
+
+/* ══════════════════ Админ-панель ══════════════════ */
+function renderAdmin() {
+  $('stat-orders').textContent = state.stats.ordersCount || 0;
+  $('stat-items').textContent = state.stats.itemsSold || 0;
+  $('stat-revenue').textContent = money(state.stats.revenue || 0);
+  $('stat-pickups').textContent = state.stats.pickupPointsCount || state.pickups.length;
+  $('stat-low').textContent = state.stats.lowStockCount || 0;
+
+  const q = $('admin-search').value.trim().toLowerCase();
+  const list = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+  $('admin-list').innerHTML = list.length ? list.map(p =>
+    '<div class="admin-row">'
+    + '<div class="main"><span class="pill">' + esc(p.category || '—') + '</span>'
+    + '<b>' + esc(p.name) + '</b><span class="hint">ID ' + p.id + '</span></div>'
+    + '<div class="fields">'
+    + '<input class="field" type="number" min="1" step="0.01" value="' + p.price + '" data-price="' + p.id + '" title="Цена">'
+    + '<button type="button" class="btn sm ghost" data-save="price" data-id="' + p.id + '">₽ ОК</button>'
+    + '<input class="field" type="number" min="0" value="' + p.quantity + '" data-qty-input="' + p.id + '" title="Количество">'
+    + '<button type="button" class="btn sm ghost" data-save="quantity" data-id="' + p.id + '">ШТ ОК</button>'
+    + '<button type="button" class="btn sm danger" data-del="' + p.id + '">УДАЛИТЬ</button>'
+    + '</div></div>'
+  ).join('') : '<p class="muted">Товаров нет</p>';
+
+  $('orders-list').innerHTML = state.orders.length
+    ? state.orders.slice().reverse().map(o =>
+        '<div class="order-row"><div><b>Заказ #' + o.id + '</b> <span class="hint">' + esc(o.date) + '</span>'
+        + '<div class="sub">' + esc(o.customer) + ' · ' + esc(o.items) + '</div>'
+        + '<div class="sub">ПВЗ: ' + esc(o.pickup) + ' · ' + esc(o.payment) + '</div></div>'
+        + '<div class="sum num">' + money(o.total) + '</div></div>')
+      .join('')
+    : '<p class="muted">Заказов пока нет</p>';
+
+  renderPickupAdminList();
+}
+
+function renderPickupAdminList() {
+  $('pp-list').innerHTML = state.pickups.length ? state.pickups.map(p =>
+    '<div class="admin-row">'
+    + '<div class="main"><b>' + esc(p.name) + '</b><span class="hint">' + esc(p.address) + '</span></div>'
+    + '<div class="fields"><span class="hint">' + p.lat.toFixed(4) + ', ' + p.lon.toFixed(4) + '</span>'
+    + '<button type="button" class="btn sm ghost" data-edit-pickup="' + p.id + '">ИЗМЕНИТЬ</button>'
+    + '<button type="button" class="btn sm danger" data-del-pickup="' + p.id + '">УДАЛИТЬ</button>'
+    + '</div></div>'
+  ).join('') : '<p class="muted">Пунктов выдачи нет</p>';
+}
+
+$('admin-list').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  const save = e.target.closest('[data-save]');
+  try {
+    if (del) {
+      if (!confirm('Удалить товар?')) return;
+      await request('/api/product/delete', { id: del.dataset.del });
+      toast('Товар удалён');
+      loadData();
+    }
+    if (save) {
+      const id = save.dataset.id;
+      const field = save.dataset.save;
+      const input = document.querySelector('[data-' + (field === 'price' ? 'price' : 'qty-input') + '="' + id + '"]');
+      await request('/api/product/update', { id, field, value: input.value });
+      toast('Сохранено');
+      loadData();
+    }
+  } catch (err) { toast(err.message, true); }
+});
+
+$('btn-add-product').addEventListener('click', async () => {
+  const payload = {
+    name: $('add-name').value.trim(),
+    price: $('add-price').value.trim(),
+    quantity: $('add-qty').value.trim(),
+    category: $('add-cat').value.trim()
+  };
+  if (!payload.name || !payload.price || payload.quantity === '' || !payload.category) {
+    toast('Заполните все поля товара', true);
+    return;
+  }
+  try {
+    await request('/api/product/add', payload);
+    ['add-name', 'add-price', 'add-qty', 'add-cat'].forEach(id => { $(id).value = ''; });
+    toast('Товар добавлен');
+    loadData();
+  } catch (e) { toast(e.message, true); }
+});
+
+/* ── форма ПВЗ ── */
+function resetPickupForm() {
+  state.editingPickupId = null;
+  ['pp-name', 'pp-address', 'pp-hours', 'pp-lat', 'pp-lon'].forEach(id => { $(id).value = ''; });
+  $('pp-form-title').textContent = 'Новый пункт выдачи';
+  $('pp-cancel').classList.add('hidden');
+  $('pp-save').textContent = 'СОХРАНИТЬ ПВЗ';
+  if (adminMap) { adminMap.disablePick(); adminMap.pickPoint = null; adminMap.invalidate(); }
+}
+
+function editPickup(id) {
+  const p = state.pickups.find(x => x.id === id);
+  if (!p) return;
+  state.editingPickupId = id;
+  $('pp-name').value = p.name;
+  $('pp-address').value = p.address;
+  $('pp-hours').value = p.hours;
+  $('pp-lat').value = p.lat;
+  $('pp-lon').value = p.lon;
+  $('pp-form-title').textContent = 'Редактирование: ' + p.name;
+  $('pp-cancel').classList.remove('hidden');
+  $('pp-save').textContent = 'СОХРАНИТЬ ИЗМЕНЕНИЯ';
+  if (adminMap) { adminMap.centerOn(p.lat, p.lon, 14); adminMap.pickPoint = { lat: p.lat, lon: p.lon }; adminMap.invalidate(); }
+  $('view-admin').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('pp-pick').addEventListener('click', () => {
+  if (!adminMap) return;
+  const on = !adminMap.pickMode;
+  if (on) adminMap.enablePick(); else adminMap.disablePick();
+  $('pp-pick').classList.toggle('pink', on);
+  toast(on ? 'Кликните по карте, чтобы поставить точку' : 'Режим выбора отключён');
+});
+
+$('pp-cancel').addEventListener('click', resetPickupForm);
+
+$('pp-save').addEventListener('click', async () => {
+  const payload = {
+    name: $('pp-name').value.trim(),
+    address: $('pp-address').value.trim(),
+    hours: $('pp-hours').value.trim(),
+    lat: $('pp-lat').value.trim(),
+    lon: $('pp-lon').value.trim()
+  };
+  if (!payload.name || !payload.address) { toast('Укажите название и адрес ПВЗ', true); return; }
+  if (!payload.lat || !payload.lon) { toast('Укажите координаты: кнопка «Точка на карте»', true); return; }
+  try {
+    if (state.editingPickupId) {
+      await request('/api/pickup/update', Object.assign({ id: state.editingPickupId }, payload));
+      toast('Пункт выдачи обновлён');
+    } else {
+      await request('/api/pickup/add', payload);
+      toast('Пункт выдачи добавлен');
+    }
+    resetPickupForm();
+    await loadData();
+    if (adminMap) adminMap.fit();
+  } catch (e) { toast(e.message, true); }
+});
+
+$('pp-list').addEventListener('click', async e => {
+  const edit = e.target.closest('[data-edit-pickup]');
+  const del = e.target.closest('[data-del-pickup]');
+  if (edit) editPickup(Number(edit.dataset.editPickup));
+  if (del) {
+    if (!confirm('Удалить пункт выдачи?')) return;
+    try {
+      await request('/api/pickup/delete', { id: del.dataset.delPickup });
+      toast('Пункт выдачи удалён');
+      if (state.editingPickupId === Number(del.dataset.delPickup)) resetPickupForm();
+      await loadData();
+      if (adminMap) adminMap.fit();
+    } catch (err) { toast(err.message, true); }
+  }
+});
+
+/* ══════════════════ Шторки ══════════════════ */
+function openDrawer(id) {
+  $('overlay').classList.add('show');
+  $(id).classList.add('open');
+}
+function closeDrawers() {
+  $('overlay').classList.remove('show');
+  $('cart-drawer').classList.remove('open');
+  $('checkout-drawer').classList.remove('open');
+}
+
+$('nav-cart').addEventListener('click', () => { renderCart(); openDrawer('cart-drawer'); });
+$('btn-checkout').addEventListener('click', () => {
+  if (!state.cart.length) return;
+  closeDrawers();
+  openCheckout();
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeDrawers));
+$('overlay').addEventListener('click', closeDrawers);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawers(); $('receipt').classList.remove('show'); } });
+
+/* ══════════════════ Оформление ══════════════════ */
+let payMethod = 'CARD';
+
+function openCheckout() {
+  openDrawer('checkout-drawer');
+  document.querySelector('#checkout-drawer .drawer-body').scrollTop = 0;
+  renderCart();
+  if (coMap) {
+    coMap.setPoints(state.pickups);
+    coMap.invalidate();
+    if (state.selectedPickup) coMap.setSelected(state.selectedPickup);
+    else coMap.fit();
+  }
+  renderPickupLists();
+}
+
+function setPayMethod(method) {
+  payMethod = method;
+  $('pm-card').classList.toggle('active', method === 'CARD');
+  $('pm-sbp').classList.toggle('active', method === 'SBP');
+  $('card-block').classList.toggle('hidden', method !== 'CARD');
+  $('sbp-block').classList.toggle('hidden', method !== 'SBP');
+  $('pay-error').textContent = '';
+}
+$('pm-card').addEventListener('click', () => setPayMethod('CARD'));
+$('pm-sbp').addEventListener('click', () => setPayMethod('SBP'));
+
+/* ── клиентская проверка реквизитов (зеркало PaymentValidator) ── */
+function luhnValid(digits) {
+  let sum = 0, alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = Number(digits[i]);
+    if (alt) { n *= 2; if (n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+function cardBrand(digits) {
+  if (digits.length < 4) return '';
+  const p4 = Number(digits.slice(0, 4)), p2 = Number(digits.slice(0, 2));
+  if (p4 >= 2200 && p4 <= 2204) return 'МИР';
+  if (digits[0] === '4') return 'VISA';
+  if ((p2 >= 51 && p2 <= 55) || (p4 >= 2221 && p4 <= 2720)) return 'Mastercard';
+  if (p2 === 35) return 'JCB';
+  if (p2 === 62) return 'UnionPay';
+  return 'Банковская';
+}
+function digitsOf(value) { return String(value || '').replace(/\D/g, ''); }
+
+function updateCardStatus() {
+  const digits = digitsOf($('pay-card').value);
+  const status = $('pay-status');
+  if (!digits.length) {
+    status.textContent = 'Введите 16 цифр номера карты';
+    status.style.color = 'var(--muted)';
+    $('pay-card').classList.remove('invalid');
+    return;
+  }
+  if (digits.length < 16) {
+    status.textContent = 'Введено ' + digits.length + ' из 16 цифр · ' + cardBrand(digits);
+    status.style.color = 'var(--muted)';
+    return;
+  }
+  const valid = luhnValid(digits);
+  status.textContent = cardBrand(digits) + ' · ' + (valid ? 'контрольная сумма верна' : 'контрольная сумма не сходится');
+  status.style.color = valid ? 'var(--ok)' : 'var(--pink)';
+  $('pay-card').classList.toggle('invalid', !valid);
+}
+
+$('pay-card').addEventListener('input', () => {
+  const d = digitsOf($('pay-card').value).slice(0, 19);
+  $('pay-card').value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+  updateCardStatus();
+});
+$('pay-exp').addEventListener('input', () => {
+  let d = digitsOf($('pay-exp').value).slice(0, 4);
+  if (d.length >= 3) d = d.slice(0, 2) + '/' + d.slice(2);
+  $('pay-exp').value = d;
+});
+$('pay-cvc').addEventListener('input', () => {
+  $('pay-cvc').value = digitsOf($('pay-cvc').value).slice(0, 3);
+});
+
+function markInvalid(el, bad) { el.classList.toggle('invalid', bad); }
+
+function validatePayment() {
+  const name = $('co-name').value.trim();
+  const phone = $('co-phone').value.trim();
+  markInvalid($('co-name'), false); markInvalid($('co-phone'), false);
+  markInvalid($('pay-card'), false); markInvalid($('pay-exp'), false); markInvalid($('pay-cvc'), false);
+
+  if (name.length < 2 || /\d/.test(name)) {
+    markInvalid($('co-name'), true);
+    return 'Укажите корректное имя получателя (минимум 2 буквы, без цифр)';
+  }
+
+  if (payMethod === 'SBP') {
+    const digits = digitsOf(phone);
+    const normalized = digits.length === 11 && (digits[0] === '7' || digits[0] === '8') ? digits.slice(1) : digits;
+    if (normalized.length !== 10) {
+      markInvalid($('co-phone'), true);
+      return 'Для оплаты по СБП нужен номер из 10 цифр';
+    }
+    return null;
+  }
+
+  const digits = digitsOf($('pay-card').value);
+  if (digits.length < 16 || digits.length > 19) {
+    markInvalid($('pay-card'), true);
+    return 'Номер карты должен содержать 16–19 цифр';
+  }
+  if (new Set(digits.split('')).size === 1) {
+    markInvalid($('pay-card'), true);
+    return 'Некорректный номер карты';
+  }
+  if (!luhnValid(digits)) {
+    markInvalid($('pay-card'), true);
+    return 'Номер карты не проходит проверку контрольной суммы';
+  }
+  const exp = $('pay-exp').value.trim();
+  if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp)) {
+    markInvalid($('pay-exp'), true);
+    return 'Срок действия должен быть в формате ММ/ГГ';
+  }
+  const month = Number(exp.slice(0, 2)), year = 2000 + Number(exp.slice(3));
+  const now = new Date();
+  const cardDate = new Date(year, month, 1);
+  if (cardDate < new Date(now.getFullYear(), now.getMonth(), 1)) {
+    markInvalid($('pay-exp'), true);
+    return 'Срок действия карты истёк';
+  }
+  if (!/^\d{3}$/.test($('pay-cvc').value.trim())) {
+    markInvalid($('pay-cvc'), true);
+    return 'CVC/CVV код должен состоять из 3 цифр';
+  }
+  return null;
+}
+
+$('btn-pay').addEventListener('click', async () => {
+  if (!state.cart.length) { toast('Корзина пуста', true); return; }
+  if (!state.selectedPickup) { toast('Выберите пункт выдачи', true); return; }
+
+  const error = validatePayment();
+  $('pay-error').textContent = error || '';
+  if (error) return;
+
+  const payload = {
+    items: state.cart.map(i => i.id + ':' + i.qty).join(';'),
+    pickupId: state.selectedPickup,
+    recipient: $('co-name').value.trim(),
+    phone: $('co-phone').value.trim(),
+    method: payMethod,
+    card: digitsOf($('pay-card').value),
+    expiry: $('pay-exp').value.trim(),
+    cvc: $('pay-cvc').value.trim()
+  };
+
+  const btn = $('btn-pay');
+  btn.disabled = true;
+  btn.textContent = 'ОБРАБОТКА…';
+  try {
+    const order = await request('/api/checkout', payload);
+    state.cart = [];
+    saveCart();
+    closeDrawers();
+    showReceipt(order);
+    await loadData();
+  } catch (e) {
+    $('pay-error').textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ОПЛАТИТЬ ЗАКАЗ';
+  }
+});
+
+function showReceipt(order) {
+  $('receipt-body').innerHTML =
+    '<div class="receipt-line"><span>Заказ</span><span>#' + order.orderId + '</span></div>' +
+    '<div class="receipt-line"><span>Состав</span><span>' + esc(order.items) + '</span></div>' +
+    '<div class="receipt-line"><span>Пункт выдачи</span><span>' + esc(order.pickup) + '</span></div>' +
+    '<div class="receipt-line"><span>Оплата</span><span>' + esc(order.payment) + '</span></div>' +
+    '<div class="receipt-line"><span>Сумма</span><span style="color:var(--pink);font-weight:700">' + money(order.total) + '</span></div>';
+  $('receipt').classList.add('show');
+}
+$('receipt-close').addEventListener('click', () => $('receipt').classList.remove('show'));
+
+/* ══════════════════ Мелкие обработчики ══════════════════ */
+$('nav-shop').addEventListener('click', () => switchView('shop'));
+$('nav-pickups').addEventListener('click', () => switchView('pickups'));
+$('nav-orders').addEventListener('click', () => { renderMyOrders(); switchView('orders'); });
+$('nav-admin').addEventListener('click', () => switchView('admin'));
+$('btn-logout').addEventListener('click', logout);
+$('mode-login').addEventListener('click', () => setAuthMode('login'));
+$('mode-register').addEventListener('click', () => setAuthMode('register'));
+$('auth-submit').addEventListener('click', submitAuth);
+$('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
+$('shop-search').addEventListener('input', debounce(renderShop, 120));
+$('admin-search').addEventListener('input', debounce(renderAdmin, 120));
+$('pickup-search').addEventListener('input', debounce(renderPickups, 120));
+
+document.querySelectorAll('.map-tools [data-zoom]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const wrap = btn.closest('.map-wrap');
+    const map = wrap.querySelector('canvas').id === 'pickups-map' ? pickupsMap
+      : wrap.querySelector('canvas').id === 'admin-map' ? adminMap : coMap;
+    if (map) map.zoomBy(Number(btn.dataset.zoom));
+  });
+});
+document.querySelectorAll('.map-tools [data-fit]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const wrap = btn.closest('.map-wrap');
+    const map = wrap.querySelector('canvas').id === 'pickups-map' ? pickupsMap
+      : wrap.querySelector('canvas').id === 'admin-map' ? adminMap : coMap;
+    if (map) map.fit();
+  });
+});
+
+function debounce(fn, ms) {
+  let t = null;
+  return function () { clearTimeout(t); t = setTimeout(fn, ms); };
+}
+
+renderCart();
+restoreSession();
+</script>
+</body>
+</html>
